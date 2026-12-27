@@ -1,0 +1,14 @@
+{
+  "name": "kisalora",
+  "description": "Skill animasi kartun 2.5D dari channel Kisalora",
+  "owner": {
+    "name": "Kisalora"
+  },
+  "plugins": [
+    {
+      "name": "animasi-2-5d",
+      "source": "./plugins/animation-2-5d",
+      "description": "Buat short animasi kartun 2.5D vertikal untuk Shorts, Reels, atau TikTok dari ide, naskah, atau voice over - storyboard, animasi, musik, subtitle, thumbnail, judul, caption, siap render."
+    }
+  ]
+}

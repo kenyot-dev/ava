@@ -1,0 +1,14 @@
+{"pemeran": [
+  ["KAMU", "Kamu", "Kaos bola-bola, payung merah. Tidak pernah ragu."],
+  ["PAKDE", "Pakde kopi", "Yang pertama nanya."],
+  ["SARUNG", "Bapak sarung", "Gelasnya ikut ke mana-mana."],
+  ["OJOL", "Abang ojol", "Lagi nunggu orderan."]
+ ],
+ "lewati": ["3B"],
+ "panel": [
+  ["1A", "\"Kamu bawa payung,\"", "KAMU BAWA / *PAYUNG*", "Kamu berdiri santai di bawah payung merah, matahari terik.", "Maju pelan, lalu menyentak dekat di kata payung.", "Musik santai, jreng kecil.", 0.7],
+  ["1B", "\"padahal lagi panas terik.\"", "PADAHAL LAGI / *PANAS TERIK*", "Jalan di trotoar. Orang-orang di pinggir menoleh mengikuti.", "Mundur seirama langkah.", "Langkah, burung."],
+  ["2A", "\"Semua orang ngeliatin.\"", "SEMUA ORANG / *NGELIATIN*", "Tiga bapak di warung kopi menatap. Balon: PANAS GINI, BUAT APA?", "Disentak ke samping, fokus pindah ke mereka.", "Ting, gumam.", 0.7],
+  ["2B", "\"Terus...\"", "*TERUS...*", "Awan berlari, langit menggelap di belakang mukanya.", "Dari bawah, menengadah.", "Angin, lalu guntur.", 0.97],
+  ["3A", "\"sekarang mereka ikut semua.\"", "SEKARANG MEREKA / *IKUT SEMUA*", "Hujan deras. Semua berdesakan di bawah satu payung.", "Naik mundur seperti drone.", "Hujan, langkah, tawa.", 0.45]
+ ]}
