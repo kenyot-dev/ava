@@ -5,7 +5,6 @@
 - [ ] bandingkan 3 panel dengan `assets/reference-images/style-1.jpg`: garis, cahaya, kekayaan latar setara
 - [ ] `node tools/render.mjs --periksa-3d` menulis "tidak ada benda low poly", dan tiap benda penting sudah dilihat dari dekat (`hd-3d.md`)
 - [ ] semua orang dilihat dari dekat (`characters.md`, aturan wajib): rambut seperti rambut orang (utuh, ada helainya, dua telinga kelihatan, tidak ada tempelan di kepala botak) dan tidak ada yang kembar, topi melingkari dahi dan rambut keluar di sampingnya, kaki orang duduk tidak dobel; `build.mjs` tidak menulis "Rambut kembar"
-- [ ] benda bertulisan memuat tanda KISALORA kecil yang tidak menutupi tulisannya (`world.md`, Tanda tangan)
 - [ ] daftar periksa di `storyboard.md`
 - [ ] 3-6 shot istimewa sudah dipilih, dibandingkan dengan `assets/reference-images/special-shots.jpg`, dan muka tokohnya tetap paling terang
 

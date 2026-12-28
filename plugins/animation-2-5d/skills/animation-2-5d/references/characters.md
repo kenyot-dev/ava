@@ -110,4 +110,4 @@ Tiru `RB.B` di `library/08-hair.js`. `d` = bentuk dasar yang menutup seluruh bat
 ## Memeriksa tokoh sebelum dipakai
 Kirim lembar pemeran dulu (adegan `potret(...)` di `lain`, lihat `storyboard.md`). Tokoh utama ditunjukkan depan, belakang, dan 2-3 ekspresi, plus pilihan rambut atau motif kalau pemilik film belum memutuskan. Mengubah desain setelah animasi selesai jauh lebih mahal.
 
-Tokoh harus asli. Tidak memakai orang nyata yang masih hidup, maskot, atau karakter milik orang lain. Tokoh Kisalora di pustaka (Freekitiew, Tuan Kembung, kucing iuran, Hihu, dan "Kamu" berkaos garis ungu) boleh jadi contoh cara menggambar, tapi buat tokoh utama sendiri supaya channelnya punya wajah sendiri.
+Tokoh harus asli. Tidak memakai orang nyata yang masih hidup, maskot, atau karakter milik orang lain. Tokoh contoh di pustaka (Freekitiew, Tuan Kembung, kucing iuran, Hihu, dan "Kamu" berkaos garis ungu) boleh jadi contoh cara menggambar, tapi buat tokoh utama sendiri supaya channelnya punya wajah sendiri.
