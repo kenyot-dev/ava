@@ -16,7 +16,7 @@
 4. **Shot istimewa.** Lihat 8 frame berurutan dari tiap shot yang memakai `mutu`: pantulannya diam mengikuti lantai, tidak berkedip, subtitle di atasnya tetap terbaca.
 5. **Suara.** Ukuran dari `mix.py`; bunyi jatuh di frame kontaknya; VO tetap terdengar jelas di bagian ramai.
 6. **Subtitle.** Lihat 6-8 frame bersubtitle pada ukuran penuh: ejaan, letak, tidak menutupi muka.
-7. **Paket.** `python3 tools/pack.py --uji` harus menulis "paket jalan dari folder kosong".
+7. **Paket.** `python3 tools/pack.py --uji` harus menulis "paket jalan dari folder kosong". ZIP render harus memuat `render-<nama>.yml` di akarnya (dibuat pack.py) — itu workflow render GitHub Actions, lihat `render-github.md`.
 
 Laporkan apa adanya: apa yang dicek, apa yang belum bisa dicek di sini (misalnya kecepatan di laptop pemilik film).
 
@@ -48,9 +48,11 @@ Laporkan apa adanya: apa yang dicek, apa yang belum bisa dicek di sini (misalnya
 - VO tidak diubah.
 - Tokoh tetap gambar datar; yang dibuat kaya adalah dunianya.
 - Satu video bersubtitle. Tidak perlu versi tanpa subtitle.
-- Yang dikirim: ZIP render, thumbnail, judul Shorts, caption. Render penuh dikerjakan di laptop pemilik film, karena di awan tanpa GPU makan waktu berjam-jam. Kalau kamu memang bekerja di laptopnya, render langsung di sana dan sebutkan lokasi videonya.
+- Yang dikirim: ZIP render, thumbnail, judul Shorts, caption. Render penuh dikerjakan GitHub Actions (`render-github.md`): agent cukup mengirim `<nama>-render.zip` apa adanya, workflow `render-<nama>.yml` sudah termasuk di dalam ZIP itu. Jangan render penuh di laptop/VM agent.
 - Gambar harus sempat dibaca: minimal 2 detik, ada jeda setelah punchline.
 - Tokoh tanpa hidung, di semua film.
 - Kamera dinamis untuk cerita yang cepat; gerakan harus halus.
 - Cerita di jalan dan tempat umum perlu warga di latar.
 - Caption sederhana, tanpa emoji.
+- Subtitle hitam-putih saja: putih bergaris hitam, tanpa kuning atau warna lain.
+- Teks thumbnail pendek: maksimal 4 kata total, utuh tidak terpotong.

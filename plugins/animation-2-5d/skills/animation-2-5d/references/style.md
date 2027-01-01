@@ -80,7 +80,7 @@ Supaya hasilnya bagus:
 - **Basah harus ada alasannya di cerita:** habis hujan, subuh, jalan disiram. Shot berikutnya di tempat yang sama ikut basah.
 
 ## Tulisan
-- Subtitle: Lilita One kapital, putih, kata kunci kuning `#FFD92E`, garis `#14101c`, muncul memantul.
+- Subtitle: Lilita One kapital, hitam-putih saja — putih bergaris hitam `#14101c`, tanpa kuning atau warna lain, muncul memantul.
 - Tulisan bunyi di dunia (TIN!, KLIK!): Lilita, `#ffd23a`, `#ffffff`, atau `#ff6a4a`. Satu per kejadian, sebentar saja.
 - Balon ucapan: Fredoka, putih bergaris, kata yang sedang diucapkan merah `#e2303a`. Badan dan ekor harus satu garis (satu path), jangan menempelkan segitiga. Teks panjang dipecah dengan \n; kalau tetap satu baris, hurufnya mengecil sendiri.
 
