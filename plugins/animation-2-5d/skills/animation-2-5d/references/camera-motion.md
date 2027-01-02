@@ -32,6 +32,7 @@ Semua contoh memakai `s` = detik film. Lihat bentuk utuhnya di `web/story.js` te
 | `shotVariation(i, { pusat })` | resep sudut/ukuran bergiliran, anti shot kembar |
 | `cameraShake(s, t, besar)` | getaran hentakan berlapis untuk `shake:` |
 | `cameraDrone(s, {...})` | kamera melayang maju + menyamping (tracking shot) |
+| `cameraTruck` / `cameraDolly` / `cameraDiagonalTracking` / `cameraCrane` | empat nama geraknya: menyamping saja / maju saja / diagonal / naik-mundur |
 
 Cara: `io` halus dua ujung, `halus`, `lin`, `out` mengerem, `in`, `snap` (menyentak dan kelewatan sedikit).
 
@@ -67,6 +68,11 @@ shake: cameraShake(s, t, 0.012)   // dua hentakan: tambahkan cameraShake kedua d
 ```js
 cam: cameraDrone(s, { dari: [-1.5, 1.6, 1.5], ke: [1.8, 2.2, -2.5], lihat: [0.6, 1.1, -6], mulai: a, selesai: b })
 ```
+Empat namanya, tulis yang sesuai di storyboard dan kode supaya maksudnya langsung terbaca:
+- **Truck** — geser menyamping saja: `cameraTruck(s, { dari: [-2, 1.4, 0], ke: [2, 1.4, 0], lihat, mulai, selesai })`. Buat mengungkap barisan orang/benda atau mengikuti tokoh menyusuri jalan.
+- **Dolly / push-in** — maju saja mendekati tokoh: `cameraDolly(...)` dengan `ke` lebih dekat ke `lihat`. Mundur menjauh = dolly out/pull-back. Buat kata kunci dan momen menyadari sesuatu.
+- **Diagonal tracking** — maju + menyamping melayang kayak drone: `cameraDiagonalTracking(...)` (sama dengan `cameraDrone`). Yang paling terasa mahal, parallax-nya paling kuat.
+- **Crane / reveal** — naik sambil mundur mengungkap lokasi: `cameraCrane(...)` dengan `ke` lebih tinggi dan lebih jauh. Buat membuka skala tempat sesudah shot dekat.
 
 ## Resep kamera
 ```js

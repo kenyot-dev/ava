@@ -1,6 +1,6 @@
 // story.js: film mini "Payung" (6 shot, 9 detik). Ganti ceritanya, pertahankan cara menulisnya.
 // Potongannya sengaja rapat supaya semua teknik muat dalam 9 detik. Film sungguhan: satu gambar minimal 2 detik (references/camera-motion.md, bagian Tempo).
-import { M, clamp, lerp, ramp, sin, abs, J, mixL, kv, q, E, pop, ring, kick, dip, cam, K, m, Bk, JL, balon, TX, bunga, ikut, lajur, potret, film, idleMotion, cameraOrbit, reactionBeat, shotVariation, cameraShake, cameraDrone } from './director.js';
+import { M, clamp, lerp, ramp, sin, abs, J, mixL, kv, q, E, pop, ring, kick, dip, cam, K, m, Bk, JL, balon, TX, bunga, ikut, lajur, potret, film, idleMotion, cameraOrbit, reactionBeat, shotVariation, cameraShake, cameraDrone, cameraTruck, cameraDolly, cameraDiagonalTracking, cameraCrane } from './director.js';
 import { SIANG, MENDUNG, HUJAN } from './lighting.js';
 import { UTAMA } from './toon.js'; // tokoh utama dari main-character.js
 

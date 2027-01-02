@@ -110,6 +110,15 @@ export const cameraDrone = (s, o = {}) => { const { dari = [-1.5, 1.6, 1.5], ke 
   pos[1] += melayang * sin(u * PI * 2) * sin(u * PI);
   return cam(pos, lihatKe ? lerp3(lihat, lihatKe, u) : lihat, fov, q(miring * Math.sign(ke[0] - dari[0] || 1) * sin(u * PI))); };
 
+/** Empat nama gerak kamera drone/tracking, supaya storyboard dan kode memakai istilah yang sama:
+    truck = geser menyamping saja · dolly/push-in = maju saja (mundur = dolly out/pull-back)
+    diagonal tracking = maju + menyamping melayang kayak drone (= cameraDrone) · crane/reveal = naik sambil mundur mengungkap lokasi.
+    Semua menerima opsi cameraDrone yang sama: { dari, ke, lihat, lihatKe, mulai, selesai, melayang, miring, fov }. */
+export const cameraTruck = (s, o = {}) => cameraDrone(s, o);
+export const cameraDolly = (s, o = {}) => cameraDrone(s, { melayang: 0.015, miring: 0, ...o });
+export const cameraDiagonalTracking = (s, o = {}) => cameraDrone(s, o);
+export const cameraCrane = (s, o = {}) => cameraDrone(s, { miring: 1, ...o });
+
 // ---------- kartu ----------
 /** satu kartu: fn = nama fungsi gambar di toon.js, o = opsinya, p = [x, y, z] telapak, ex = opsi kartu */ export const A = (fn, o, p, ex = {}) => ({ fn, o, p, ex });
 /** tangan mengunci di belakang (tampak belakang) */ export const B = [44, 88, -72, 128, 1];
