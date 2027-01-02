@@ -8,6 +8,8 @@ Karena itu cocokkan frasa penting dengan tools/listen.py (pengenal suara) atau m
 import json, re, subprocess, sys, numpy as np
 from pathlib import Path
 if len(sys.argv)<3: sys.exit(__doc__)
+sys.path.insert(0,str(Path(__file__).resolve().parent)); from flow import belum
+if m:=belum('tokoh'): sys.exit('✗ '+m[0])
 SR=16000; a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',sys.argv[1],'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32); DUR=len(a)/SR
 teks=Path(sys.argv[2]).read_text(encoding='utf-8'); teks='\n'.join(l for l in teks.splitlines() if not l.startswith('#'))
 # ---------- energi per 10 ms, jeda, lembah ----------

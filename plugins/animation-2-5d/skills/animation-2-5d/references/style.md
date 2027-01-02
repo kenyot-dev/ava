@@ -11,10 +11,11 @@ Lihat gambar acuan sebelum mulai: `assets/reference-images/style-1.jpg` dan `sty
 | Video | 1080 x 1920, 30 fps, panjang = VO |
 | Garis tokoh | hanya di tokoh dan tulisan: garis luar 7 unit warna `#1f1422`, garis dalam `#241726` tebal 8-13 |
 | Volume tokoh | sisi jauh dari matahari digelapkan ungu `#6a4a8a` 80% (multiply), tepi arah matahari disinari `#8a7a50` 42% (color dodge) |
-| Dunia | tanpa garis hitam. Bahan bertekstur + normal map, langit berawan memantul di benda mengilap, bayangan lembut, sudut-sudut menggelap halus (AO) |
+| Dunia | tanpa garis hitam. Bahan bertekstur + normal map + peta kasar, bekas pakai halus di benda polos, langit berawan memantul di benda mengilap, bayangan lembut, sudut-sudut menggelap halus (AO), cahaya tepi tipis dari arah matahari |
 | Cahaya | matahari terarah + cahaya langit, preset di `lighting.js` |
 | Lensa | fov 42, latar buram, gerak cepat menyisakan motion blur |
-| Warna akhir | film tonemap, saturasi 1,06, kontras 0,35, tepi gelap 0,3 |
+| Warna akhir | film tonemap (ACES), saturasi 1,06, kontras 0,35, tepi gelap 0,3 |
+| Ketajaman | video akhir dihitung 1620 x 2880, lalu diperkecil ke 1080 x 1920 dan detail halusnya dipertajam |
 
 ## Tokoh
 - Kepala besar bulat telur tanpa hidung, mata titik atau bulat putih, tangan dan kaki seperti selang. Tinggi 1,6 m, kepala sepertiga badan.
@@ -41,6 +42,23 @@ Lihat gambar acuan sebelum mulai: `assets/reference-images/style-1.jpg` dan `sty
 - Selalu ada yang bergerak: kamera, tokoh, atau keduanya.
 - Gerak kamera punya alasan: menyentak dekat di kata kunci, mundur untuk mengungkap, naik seperti drone untuk skala, terkunci diam supaya perubahan terlihat.
 - Tidak ada tokoh yang beku. Orang diam pun bernapas, berkedip, memindah tumpuan (otomatis lewat `m()`).
+
+## Bahan dan cahaya tepi
+Lihat `assets/reference-images/materials.jpg` (kiri tanpa, kanan dengan). Ketiganya menyala sendiri; yang di bawah ini hanya untuk menyetelnya.
+
+- **Peta kasar.** Tiap tekstur punya pasangan `nama_r.jpg`: muka batu aspal lebih licin dari sela-selanya, noda oli mengilap, karat kusam, tiap papan kayu beda. Angka kekasaran di `S(...)` tetap berarti rata-ratanya.
+- **Bekas pakai.** Benda polos (cat, plastik, logam, karet) punya usapan, debu tipis, baret halus, dan sidik jari. Baru kelihatan waktu kena kilau, jadi jangan heran kalau di tempat datar tidak tampak. Barang baru dari toko atau porselen bersih: `S('', warna, r, { gosok: 0 })`. Barang tua: `{ gosok: 1 }`.
+- **Cahaya tepi.** Garis terang tipis di pinggir benda 3D yang di belakangnya kosong atau jauh, supaya benda gelap tidak menyatu dengan latar. Datang dari arah matahari, paling kuat kalau mataharinya di belakang benda. Tokoh 2D punya cahaya tepinya sendiri.
+
+| Kunci `light` | Arti | Kisaran |
+|---|---|---|
+| `rim` | kuat cahaya tepi | siang 0,3-0,5, sore 0,6-1, malam 0,8-1,3. Di atas 1,5 bendanya seperti stiker. 0 = mati |
+| `rimC` | warnanya. Bawaan warna matahari | malam: warna neon terdekat bagus |
+| `rimW` | lebarnya | bawaan 12 |
+| `rimA` | `[x, y]` arah datangnya di layar, misalnya `[-1, 0.4]` dari kiri atas | bawaan arah matahari |
+| `potret` | `[x, y, z]` titik di dekat mobil atau benda mengilap. Bodinya lalu memantulkan jalan, pohon, dan gedung yang sebenarnya, bukan langit polos | tinggi 1,2-1,8 m, 2-3 m dari bendanya |
+
+`potret` wajib untuk close-up mobil, motor, helm, dan logam di siang hari. Shot dengan `mutu` sudah memakainya sendiri; isi `potret` di sana hanya kalau pantulannya ingin diambil dari titik lain. Benda yang berdiri di titik itu (jarak di bawah 2,6 m) tidak ikut terpotret, jadi bodinya tidak memantulkan dirinya sendiri. Benda lain yang mengganggu: `grup.userData.tanpaPotret = true`.
 
 ## Shot istimewa: lantai memantul, udara bercahaya, lampu berpendar
 Lihat `assets/reference-images/special-shots.jpg`. Dunia terlihat jauh lebih mahal kalau lantainya memantulkan bangunan dan langit, sinar matahari kelihatan di udara, dan lampu berpendar. Semua itu menyala lewat satu kunci `mutu` di `light`. Tanpa `mutu`, gambarnya persis gaya dasar.
@@ -80,7 +98,7 @@ Supaya hasilnya bagus:
 - **Basah harus ada alasannya di cerita:** habis hujan, subuh, jalan disiram. Shot berikutnya di tempat yang sama ikut basah.
 
 ## Tulisan
-- Subtitle: Lilita One kapital, hitam-putih saja — putih bergaris hitam `#14101c`, tanpa kuning atau warna lain, muncul memantul.
+- Subtitle: Lilita One kapital, hitam-putih saja — putih bergaris hitam, tanpa kuning/warna lain, garis `#14101c`, muncul memantul.
 - Tulisan bunyi di dunia (TIN!, KLIK!): Lilita, `#ffd23a`, `#ffffff`, atau `#ff6a4a`. Satu per kejadian, sebentar saja.
 - Balon ucapan: Fredoka, putih bergaris, kata yang sedang diucapkan merah `#e2303a`. Badan dan ekor harus satu garis (satu path), jangan menempelkan segitiga. Teks panjang dipecah dengan \n; kalau tetap satu baris, hurufnya mengecil sendiri.
 

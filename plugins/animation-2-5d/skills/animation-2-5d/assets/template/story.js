@@ -1,7 +1,8 @@
 // story.js: film mini "Payung" (6 shot, 9 detik). Ganti ceritanya, pertahankan cara menulisnya.
 // Potongannya sengaja rapat supaya semua teknik muat dalam 9 detik. Film sungguhan: satu gambar minimal 2 detik (references/camera-motion.md, bagian Tempo).
-import { M, clamp, lerp, ramp, sin, abs, J, mixL, kv, q, E, pop, ring, kick, dip, cam, K, m, Bk, JL, balon, TX, bunga, ikut, lajur, potret, film } from './director.js';
+import { M, clamp, lerp, ramp, sin, abs, J, mixL, kv, q, E, pop, ring, kick, dip, cam, K, m, Bk, JL, balon, TX, bunga, ikut, lajur, potret, film, idleMotion, cameraOrbit, reactionBeat, shotVariation, cameraShake, cameraDrone } from './director.js';
 import { SIANG, MENDUNG, HUJAN } from './lighting.js';
+import { UTAMA } from './toon.js'; // tokoh utama dari main-character.js
 
 // ---------- waktu: [id shot, frame mulai], 30 frame per detik. Potongan jatuh 0-3 frame sebelum kata pertamanya ----------
 export const TOTAL = 270;
@@ -10,7 +11,7 @@ const ST = [["1A", 0], ["1B", 48], ["2A", 102], ["2B", 156], ["3A", 198], ["3B",
 const TR = { '1B': ['W', 1, 0], '2A': ['W', 1, 0], '2B': ['W', 0, -1], '3A': ['Z'], '3B': ['W', -1, 0.2] };
 
 // ---------- tokoh: satu objek per orang, dipakai di semua shot supaya tidak pernah berubah ----------
-const KAMU = { cloth: '#2f9f8f', pant: '#4a5578', skin: '#d99a6c', hat: 'none', h1: 'rambut', hb: 'rambutB', rb: 'A', bx: 'kaosBola', shoe: '#2b2140', hr: 'payung', R: 'pegangEs', L: 'down' };
+const KAMU = { ...UTAMA, hr: 'payung', R: 'pegangEs', L: 'down' };
 const PAKDE = { cloth: '#e0912f', pant: '#4a4460', skin: '#c98a5e', hat: 'cap', cap: '#2f8f86', apron: '#f4efe2', shoe: '#2b2140' };
 const SARUNG = { cloth: '#f7f4ea', pant: '#c98a5e', skin: '#c98a5e', hat: 'bald', bx: 'singlet', mid: 'sarung', stache: '#e8e4da', shoe: '#7a4a2c' };
 const OJOL = { cloth: '#14ad38', pant: '#2b2f45', skin: '#d99a6c', hat: 'none', h1: 'helm', hb: 'hbO', bx: 'ojolBx', shoe: '#2b2140' };
@@ -25,7 +26,7 @@ const JLN = { ...WARUNG, ...PARKIR, motorC: { p: [-2.2, 0.12, -9.4], r: [0, 2.2,
 /** 1A ditulis sebagai fungsi waktu supaya 3B bisa menyambung ke sini (loop) */
 const S1A = (s) => { const t = 0.95; return { // t = saat kata "payung"
   cam: K(s, [[-0.4, cam([0.75, 1.3, -1.2], [0.62, 1.2, -9], 40, 2)], [t - 0.06, cam([0.7, 1.34, -1.8], [0.62, 1.22, -9], 40, 3), 'halus'], [t + 0.12, cam([0.6, 1.62, -3.0], [0.6, 1.5, -9], 40, -2), 'snap'], [1.7, cam([0.6, 1.62, -3.15], [0.6, 1.5, -9], 40, 0), 'lin']]),
-  foc: [0.6, 1.4, -6], ap: 0.0016, shake: kick(s, t, 0.01), sh: [0.6, 0, -8], world: { p: { ...JLN, ...bunga(1.55, 0.45, -2.75, 0.3, 0.6) } },
+  foc: [0.6, 1.4, -6], ap: 0.0016, shake: cameraShake(s, t, 0.01), sh: [0.6, 0, -8], world: { p: { ...JLN, ...bunga(1.55, 0.45, -2.75, 0.3, 0.6) } },
   act: [m({ ...KAMU, expr: s < t ? 'santai' : 'jumawa', py: q(4 * sin(s * 2.4) + 9 * ring(s, t, 2.2, 3)), cr: q(14 * dip(s, t, 7)) }, [0.6, 0.12, -6]), ...TX('TADAA!', [0.6, 2.5, -6.3], 0.46, '#ffd23a', s - t, 0.55)] }; };
 const N = {
   // 1A "Kamu bawa payung," Kamera maju pelan lalu menyentak dekat tepat di kata "payung".
@@ -34,7 +35,7 @@ const N = {
   '1B': (f, l, s) => { const z = -15.2 + 1.35 * (s - 1.6), j = JL(s), lihat = (px, pz) => q(clamp((0.85 - px) * 0.5 + (z - pz) * 0.35, -1, 1)); return {
     cam: cam([1.0 + 0.05 * sin(s * 3.2), 1.15 + 0.012 * abs(sin(s * 6.4)), z + 5.2], [0.72, 1.12, z - 1.5], 42, 1.2 * sin(s * 3.2)),
     foc: [0.85, 1, z], ap: 0.0014, sh: [0.8, 0, -14], world: { p: { ...PARKIR, ...bunga(2.2, 0.5, z + 3.4, 0.3, 0.75) } },
-    act: [m({ ...KAMU, expr: 'santai', ...j, wa: 0, py: q(3 * sin(s * 6.4)) }, [0.85, 0.12, z]), m({ ...W1, expr: 'kepo', L: 'down', R: 'down', look: lihat(2.5, -13.2), facing: q(0.8 * lihat(2.5, -13.2)) }, [2.5, 0.12, -13.4]), m({ ...W2, expr: 'bingung', L: 'hip', R: 'down', look: lihat(-1.2, -14.4), facing: q(0.8 * lihat(-1.2, -14.4)) }, [-1.2, 0.12, -14.8])] }; },
+    act: [m({ ...KAMU, expr: 'santai', ...j, wa: 0, py: q(3 * sin(s * 6.4)) }, [0.85, 0.12, z]), m({ ...W1, expr: 'kepo', L: 'down', R: 'down', ...idleMotion(s, 3, 0.7), look: lihat(2.5, -13.2), facing: q(0.8 * lihat(2.5, -13.2)) }, [2.5, 0.12, -13.4]), m({ ...W2, expr: 'bingung', L: 'hip', R: 'down', look: lihat(-1.2, -14.4), facing: q(0.8 * lihat(-1.2, -14.4)) }, [-1.2, 0.12, -14.8])] }; },
   // 2A "Semua orang ngeliatin." Warung kopi. Fokus pindah dari gelas kopi di depan ke tiga bapak.
   '2A': (f, l, s) => { const n = clamp(pop(s, 3.75, 0.2, 1.5), 0, 1.1); return {
     cam: K(s, [[3.4, cam([0.85, 1.3, -4.7], [2.3, 1.24, -10.4], 43, -2)], [5.2, cam([1.15, 1.32, -5.3], [2.4, 1.26, -10.4], 42, 0), 'lin']]),
@@ -56,6 +57,6 @@ const N = {
 /** Adegan di luar film. THUMB: isi penting di kotak tengah (y 420-1500 dari 1920), sepertiga atas untuk judul */
 const LAIN = {
   THUMB: () => ({ cam: cam([0.7, 1.5, -1.95], [0.6, 2.2, -9], 43, -2), foc: [0.6, 1.2, -6], ap: 0.0008, hand: 0, sh: [0.6, 0, -8], world: { p: JLN }, act: [m({ ...KAMU, expr: 'jumawa', na: 1, blink: 0 }, [0.6, 0.12, -6]), m({ ...SARUNG, expr: 'kepo', facing: -0.7, look: -1, na: 1, blink: 0, L: 'down', R: 'hold', hr: 'kopi' }, [1.5, 0.12, -7.2]), m({ ...OJOL, expr: 'kepo', facing: 0.7, look: 1, na: 1, blink: 0 }, [-0.35, 0.12, -7.2])] }),
-  KAMU: potret({ ...KAMU, expr: 'ramah' }), BELAKANG: potret(Bk({ ...KAMU, hr: undefined })), PAKDE: potret({ ...PAKDE, expr: 'smile', L: 'hip', R: 'down' }), SARUNG: potret({ ...SARUNG, expr: 'smile', L: 'down', R: 'hold', hr: 'kopi' }), OJOL: potret({ ...OJOL, expr: 'nyengir', L: 'down', R: 'up' }),
+  UTAMA: potret({ ...UTAMA, expr: 'ramah' }), KAMU: potret({ ...KAMU, expr: 'ramah' }), BELAKANG: potret(Bk({ ...KAMU, hr: undefined })), PAKDE: potret({ ...PAKDE, expr: 'smile', L: 'hip', R: 'down' }), SARUNG: potret({ ...SARUNG, expr: 'smile', L: 'down', R: 'hold', hr: 'kopi' }), OJOL: potret({ ...OJOL, expr: 'nyengir', L: 'down', R: 'up' }),
 };
 export const { SHOTS, shotAt, camAt, dofAt, lightFor, actorsAt, worldAt } = film({ TOTAL, ST, TR, N, loop: '3B', lain: LAIN });

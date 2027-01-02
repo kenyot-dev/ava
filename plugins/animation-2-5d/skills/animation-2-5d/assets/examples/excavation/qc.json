@@ -1,0 +1,17 @@
+{
+  "miring": { "2D": "ayunan sekop satu kali, badan ikut condong", "5A": "melongok ke lubang, kurang dari 1,3 detik", "5B": "orang berebut maju, condong 9-13 derajat waktu bergerak" },
+  "tabrak": {
+    "1B:latar": "orang kecil di tepi layar, tertutup daun depan",
+    "5B:latar": "ujung sarung menyentuh serpihan tanah, satu frame",
+    "6B:latar": "pemotor melangkah turun dari trotoar, satu frame",
+    "8A:mobilA": "sopir keluar lewat pintu mobil, satu frame",
+    "6C:latar": "orang di tepi layar bersentuhan dengan gundukan tanah",
+    "9A:bus": "sopir memang duduk di dalam bus",
+    "9B:kardusG": "kardus menempel di kaki kurirnya",
+    "10B:latar": "orang kecil di tepi layar, tertutup daun depan",
+    "11C:pita": "pita pembatas menyentuh punggung penonton",
+    "11C:latar": "penonton paling pinggir menyentuh semak",
+    "11C:bar0": "penonton paling pinggir menyentuh pembatas",
+    "12C:latar": "tangan menunjuk menyentuh dinding tanah di tepi layar"
+  }
+}

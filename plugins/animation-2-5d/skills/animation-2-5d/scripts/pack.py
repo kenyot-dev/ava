@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
-"""Bungkus film jadi ZIP render yang siap dirender lewat GitHub Actions. Jalankan dari folder proyek setelah mix.py dan subs.py:
-  python3 tools/pack.py            -> output/<nama>-render.zip (sudah termasuk render-<nama>.yml di akar ZIP)
+"""Bungkus film jadi ZIP render siap GitHub Actions (render-<nama>.yml di akar ZIP, lihat references/render-github.md); render lokal satu perintah tetap bisa. Jalankan dari folder proyek setelah mix.py dan subs.py:
+  python3 tools/pack.py            -> output/<nama>-render.zip
   python3 tools/pack.py --uji      lalu ekstrak ke folder kosong dan render 40 frame untuk memastikan paketnya jalan
-  python3 tools/pack.py --proyek   -> output/<nama>-project.zip: seluruh proyek, untuk dilanjutkan di chat atau komputer lain
-
-Render penuh dikerjakan GitHub Actions, bukan di laptop/VM agent: agent cukup mengirim
-<nama>-render.zip apa adanya. Penerima mengekstrak render-<nama>.yml dari ZIP itu,
-mengupload ZIP ke akar repo render dan yml ke .github/workflows/, lalu menjalankan
-workflow-nya. Lihat references/render-github.md."""
+  python3 tools/pack.py --proyek   -> output/<nama>-project.zip: seluruh proyek, untuk dilanjutkan di chat atau komputer lain"""
 import json, os, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 if '--proyek' in sys.argv:
@@ -17,6 +12,11 @@ if '--proyek' in sys.argv:
             if p.is_file() and not buang&set(p.parts) and not (p.suffix=='.wav' and p.name in('final.wav','mix_raw.wav','music.wav','sfx.wav')): z.write(p,f'{nama}-project/{p.as_posix()}')
     print(f'{Z}: {Z.stat().st_size/1e6:.1f} MB. Lanjutkan di tempat lain: ekstrak, lalu node tools/build.mjs; suara dibuat ulang dengan audio.py dan tools/mix.py'); sys.exit()
 r=subprocess.run(['node','tools/build.mjs']); r.returncode and sys.exit(1)
+# gerbang mutu: tanpa QC yang lolos dan review.md yang terisi, ZIP tidak dibuat. --paksa hanya kalau pemilik film sendiri yang memintanya
+sys.path.insert(0,'tools'); from qc import kurang; from flow import belum
+K=belum('cek')+kurang()
+if K and '--paksa' not in sys.argv: sys.exit('✗ Belum boleh dibungkus:\n  '+'\n  '.join(K[:20]))
+if K: print('! Dibungkus dengan --paksa walau QC belum lolos. Beri tahu pemilik film apa yang belum beres:\n  '+'\n  '.join(K[:20]))
 F=json.load(open('film.json',encoding='utf-8')); nama=F['nama']; Z=Path(f'output/{nama}-render.zip'); Path('output').mkdir(exist_ok=True)
 for p,k in(('final.wav','jalankan audio.py lalu tools/mix.py'),('web/subs.json','jalankan tools/subs.py')):
     if not Path(p).exists(): sys.exit(f'{p} belum ada: {k}')
@@ -76,12 +76,7 @@ BACA=f"""{F['judul'].upper()}: paket render
 
 Hasilnya satu video, subtitle sudah menempel: output/{nama}.mp4
 
-RENDER LEWAT GITHUB (cara utama): berkas render-{nama}.yml ada di akar ZIP ini.
-Upload {nama}-render.zip ke akar repo render, upload render-{nama}.yml ke
-.github/workflows/, lalu jalankan workflow "Render {F['judul']}" dari tab Actions.
-MP4 jadinya ada di artifact "video" pada halaman run.
-
-Render lokal (cadangan): butuh Node 18+, ffmpeg, dan Google Chrome. Tidak perlu npm install.
+Yang dibutuhkan: Node 18+, ffmpeg, dan Google Chrome. Tidak perlu npm install.
    Mac       brew install node ffmpeg              (butuh Homebrew: https://brew.sh)
    Windows   winget install OpenJS.NodeJS.LTS
              winget install Gyan.FFmpeg            (lalu tutup dan buka lagi Terminal)
@@ -100,7 +95,8 @@ Render lokal (cadangan): butuh Node 18+, ffmpeg, dan Google Chrome. Tidak perlu 
 
 Pilihan lain:
    node render.mjs --shot 6A,12C   render ulang shot itu saja
-   node render.mjs --jendela 2     kurangi Chrome kalau laptop terasa berat (bawaan 3)
+   node render.mjs --ringan        kira-kira dua kali lebih cepat, sedikit kurang tajam
+   node render.mjs --jendela 1     kurangi Chrome kalau laptop terasa berat (bawaan 2)
 
 Kalau terputus, jalankan lagi perintah yang sama. Frame yang sudah jadi tidak diulang.
 Folder "frame" dan "frame-preview" boleh dihapus setelah videonya jadi.

@@ -3,7 +3,7 @@
   python3 tools/subs.py           periksa dan pasang
   python3 tools/subs.py --draf    buat subs.txt awal dari timing.json (tandai sendiri kata kuncinya dengan *bintang*)
 Satu baris subs.txt:   mulai-selesai | BARIS SATU / BARIS *KATA KUNCI* | y=0.535
-Subtitle hanya hitam-putih: semua kata putih bergaris hitam, tanpa kuning atau warna lain; bintang lama diabaikan warnanya. y (opsional) = letak tegak, bawaan 0.75; pindahkan kalau menutupi muka atau lelucon."""
+Kata di antara bintang jadi kuning. y (opsional) = letak tegak, bawaan 0.75; pindahkan kalau menutupi muka atau lelucon."""
 import json, math, re, sys
 from itertools import combinations
 from pathlib import Path

@@ -1,5 +1,7 @@
 # Naskah dan voice over
 
+
+
 ## Ide
 Beri 5-10 ide bernomor. Tiap ide: judul, kalimat pertama yang diucapkan, kejutan di akhir, dan 2-3 gambar puncaknya. Yang cocok untuk gaya ini:
 - Pengalaman yang semua orang kenal, didorong sampai tidak masuk akal (nontonin galian sampai satu kota macet).

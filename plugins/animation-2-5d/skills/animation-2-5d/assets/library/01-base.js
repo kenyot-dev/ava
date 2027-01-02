@@ -590,6 +590,11 @@ const eye = (p, kind, x, ey, u, side, look, skin)=>{
         case "dot":
             p.ell(lx, ey, 3.8 * u, 5.5 * u, INK, 0);
             break;
+        case "atas":
+            p.ell(lx, ey - 2.4 * u, 4.6 * u, 5.4 * u, INK, 0);
+            p.ell(lx - 1.4 * u, ey - 4.6 * u, 1.5 * u, 1.7 * u, "#ffffff", 0);
+            p.arc(x, ey + 1.5 * u, 8.5 * u, 4 * u, 25, 155, 2.4 * u);
+            break;
         case "none":
             break;
         case "small":

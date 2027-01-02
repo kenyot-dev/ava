@@ -2,6 +2,8 @@
 // story.js mengimpor dari sini, menulis adegan N, lalu memanggil film({...}). Semua nilai fungsi murni dari nomor frame, jadi hasil render selalu sama.
 import { M, clamp, lerp, lerp3, ramp } from './motion.js';
 import { SIANG } from './lighting.js';
+import { SENDER, lengkung, keKanvas } from './rig.js';
+export { SENDER, lengkung, keKanvas };
 export { M, clamp, lerp, lerp3, ramp };
 export const R = Math.PI / 180;
 export const PI = Math.PI;
@@ -10,6 +12,24 @@ export const { sin, cos, abs, exp } = Math;
 export const sm = M.smooth;
 export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** acak tetap 0..1 dari nomor i dan benih k */ export const rn = (i, k = 1) => { const v = sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+
+// ---------- orang bersendi (manRig) ----------
+/** pose dasar: berdiri santai, dua tangan lurus ke bawah. Pose lain ditulis { ...BERDIRI, yangBerubah } */
+export const BERDIRI = { tL: [396, 712, 0, 98, 640], tR: [604, 712, 0, 98, 640], px: 0, py: 0, ba: 0, bb: 0, nf: 0, nk: 0, headTilt: 0, nd: 0, gv: 0, look: 0, facing: 0, ikut: 0 };
+const KEP = new Set(['headTilt', 'nd', 'look', 'facing', 'gv', 'ikut', 'nk', 'expr', 'blink']), TGN = new Set(['tL', 'tR', 'hr_', 'ra', 'rp', 'hr', 'hl']), hls = (t) => { const x = clamp(t); return x * x * (3 - 2 * x); };
+const cmp = (a, b, k) => (Array.isArray(a) && Array.isArray(b) ? a.map((v, i) => (i === 2 ? (k > 0.4 ? b[2] : v) : v + (b[i] - v) * k)) : typeof a === 'number' && typeof b === 'number' ? a + (b - a) * k : k > 0.5 ? b : a);
+/** pindah pose: pz(s, [[0, POSE1], [detik, POSE2, lama], ...]). Kepala duluan, lalu badan, tangan paling akhir */
+export const pz = (s, L) => { let P = L[0][1]; for (const [t, Q, d = 0.5] of L.slice(1)) { if (s <= t) continue; const kt = hls((s - t) / (d * 0.85)), kb = hls((s - t - 0.05) / d), kh = hls((s - t - 0.09) / d), r = {}; for (const n of new Set([...Object.keys(P), ...Object.keys(Q)])) r[n] = cmp(P[n], Q[n], KEP.has(n) ? kt : TGN.has(n) ? kh : kb); P = r; } return P; };
+const rapi = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 100) / 100 : Array.isArray(v) && typeof v[0] === 'number' ? v.map((x) => Math.round(x * 10) / 10) : v]));
+/** orang bersendi: rig(s, TOKOH, pose, [x, y, z], skala, opsi kartu). Telapak dan tangan yang bertumpu diam di tempatnya; napas, pinggul, dada, kepala, dan kedip bergerak sendiri. hid: 0 = diam total.
+    Opsi kartu: lk: SENDER = menyender ke benda di belakangnya · maju: 0.16 = digambar di depan benda yang disender · ikut di pose = 1: badan diam, matanya mengikuti kamera */
+export const rig = (s, tokoh, pose = {}, p = [0, 0, 0], sk = 1, ex = {}) => { const g = pose.hid ?? 1, r = { ...tokoh, blink: ((s + 0.9) % 2.7 + 2.7) % 2.7 < 0.11 ? 1 : 0, ...BERDIRI, ...pose }; r.nf += g * 2.6 * sin(s * 2.1); r.px += g * 4 * sin(s * 0.95 + 0.4); r.ba += g * 0.7 * sin(s * 0.95 + 0.2); r.bb -= g * 1.3 * sin(s * 0.95 + 0.7); r.headTilt += g * 1.7 * sin(s * 1.13); for (const n of ['hid', 'na', 'L', 'R', 'L2', 'R2']) delete r[n]; return A('manRig', rapi(r), p, { s: sk, ...ex }); };
+/** letak dunia dari titik (X, Y) di kanvas orang bersendi, untuk menempelkan benda 3D ke tangan atau bibirnya. yaw harus sama dengan opsi kartu yaw. d = maju dari kartu (meter) */
+export const titikKartu = (p, yaw, X, Y, d = 0, sk = 1, lk = null) => { const a = (X - 500) * U * sk, b = (975 - Y) * U * sk + 0.03 * sk, D = lk ? lengkung(b, lk) : 0; return [p[0] + a * cos(yaw) + d * sin(yaw), p[1] + b, p[2] - a * sin(yaw) + d * cos(yaw) - D]; };
+/** titik bibir di kanvas, ikut menoleh, menunduk, dan miringnya kepala dan badan */
+export const bibir = (o) => keKanvas(o, 'kepala', [500 + 28 * (o.facing || 0), 476 + (o.nd || 0)]);
+/** badan diam: kartunya cuma ikut 55% arah kamera, sisanya dikerjakan mata dan arah muka */
+const siapRig = (a, C) => { if (a.fn !== 'manRig' || !a.o.ikut) return a; const y = Math.atan2(C.pos[0] - a.p[0], C.pos[2] - a.p[2]), b = abs(y) > PI / 2 ? PI * Math.sign(y) : 0, u = sin(y - b), i = a.o.ikut; return { ...a, ex: { ...a.ex, yaw: a.ex.yaw ?? Math.round((b + 0.55 * (y - b)) * 1e4) / 1e4 }, o: a.o.back ? a.o : { ...a.o, look: Math.round(clamp((a.o.look || 0) + 3.4 * i * u, -1.7, 1.7) * 100) / 100, facing: Math.round(clamp((a.o.facing || 0) - 0.5 * i * u, -1, 1) * 100) / 100 } }; };
 
 // ---------- keadaan frame yang sedang dihitung ----------
 /** F nomor frame, KI nomor pemeran, SA benih gerak shot, WK detik tambahan untuk ikut()/manggut() saat timelapse */
@@ -34,6 +54,61 @@ export const kedip = (f, k) => { const n = 58 + (k * 17) % 41, h = md(f + k * 13
 export const go = (a, b, t) => ({ pos: lerp3(a.pos, b.pos, t), look: lerp3(a.look, b.look, t), fov: lerp(a.fov, b.fov, t), roll: lerp(a.roll, b.roll, t) });
 /** dorong maju sebanyak k dari jaraknya */ export const maju = (c, k, dr = 0) => ({ ...c, pos: lerp3(c.pos, c.look, k), roll: c.roll + dr });
 /** kamera per kunci waktu: K(s, [[detik, cam(...), cara], ...]) */ export const K = (s, L) => { if (s <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (s <= L[i][0]) return go(L[i - 1][1], L[i][1], EZ[L[i][2] || 'io'](ramp(s, L[i - 1][0], L[i][0]))); return L[L.length - 1][1]; };
+
+// ---------- enam alat gerak: idle, orbit, reaction beat, shot variation, shake, drone ----------
+/** idle motion: tokoh diam tetap hidup — napas, pindah tumpuan, kepala menoleh sesekali, tangan berayun kecil.
+    Sebar ke pose m(): m({ ...TOKOH, expr: 'santai', ...idleMotion(s, 3) }, p). seed beda per orang supaya tidak serempak.
+    besar 0 = diam total (hanya untuk lelucon membeku), 1 = normal, 1.6 = gelisah. hidup() tetap menambah napas dasarnya. */
+export const idleMotion = (s, seed = 0, besar = 1) => { const P = seed * 1.93, g = besar; return {
+  cr: q(g * (2.2 * sin(s * 2.1 + P) + 1.4 * sin(s * 0.83 + P * 2))),
+  lean: q(g * 2.6 * sin(s * 0.55 + P)),
+  headTilt: q(g * (2.4 * sin(s * 1.13 + P + 0.6) + 1.2 * sin(s * 2.7 + P))),
+  wa: q(g * 5 * sin(s * 2.1 + P - 0.7)), wb: q(g * 5 * sin(s * 2.1 + P - 1.1)),
+  look: q(clamp(0.6 * Math.tanh(2.4 * sin(s * 0.37 + P * 1.7)), -1, 1)),
+  facing: q(clamp(0.35 * Math.tanh(2.4 * sin(s * 0.37 + P * 1.7 - 0.25)), -1, 1)) }; };
+/** camera shake: getaran hentakan berlapis yang mereda, untuk shake: di adegan. Jatuh tepat di frame kontak bunyi/aksi.
+    besar: 0.006 kecil (pintu ditutup), 0.012 sedang (benda jatuh, crash zoom), 0.02 besar (ledakan, tanah bergetar). Di atas 0.025 gambar tidak terbaca.
+    Beberapa hentakan: shake: cameraShake(s, t1, 0.012) + cameraShake(s, t2, 0.008) */
+export const cameraShake = (s, t0, besar = 0.012, lama = 0.35) => { const u = s - t0; return u < 0 || u > lama ? 0 : q(besar * (1 - u / lama) ** 1.5 * (0.72 * sin(u * 75) + 0.28 * sin(u * 131 + 1.3)), 4); };
+/** reaction beat: reaksi tiga tahap pada detik kata t — diam membeku 0,18 dtk, badan menyentak, lalu reda berayun.
+    Sebar ke pose m(): m({ ...TOKOH, ...reactionBeat(s, t, { sebelum: 'santai', sesudah: 'kaget', arah: -1 }) }, p)
+    arah: 1 condong ke kanan layar, -1 ke kiri (menjauhi sumber kaget). besar 1 normal, 1.6 reaksi besar. Tahan sesudahnya 0,7-1 dtk tanpa potongan. */
+export const reactionBeat = (s, t, o = {}) => { const { sebelum = 'santai', sesudah = 'kaget', arah = 1, besar = 1 } = o, u = s - t;
+  if (u < 0) return { expr: sebelum };
+  if (u < 0.18) return { expr: sebelum, cr: q(4 * besar * (u / 0.18)), blink: 0, na: 1 };
+  const k = pop(s, t + 0.18, 0.28, 1.8);
+  return { expr: sesudah, blink: u < 0.3 ? 0 : undefined, cr: q(besar * (-16 * dip(s, t + 0.18, 7) + 5 * ring(s, t + 0.3, 2.2, 4))),
+    lean: q(arah * besar * (7 * clamp(k, 0, 1.15) + 3 * ring(s, t + 0.32, 1.9, 4))),
+    headTilt: q(arah * besar * (6 * ring(s, t + 0.24, 2.4, 4.5) + 3 * clamp(k, 0, 1))),
+    py: q(besar * 7 * dip(s, t + 0.18, 6)) }; };
+/** camera orbit: kamera memutar mengelilingi titik pusat, selalu menatapnya. Sudut 0 = di depan pusat (+z), positif memutar ke kanan tokoh.
+    cam: cameraOrbit(s, { pusat: [0.6, 0, -6], jarak: 4.5, tinggi: 1.4, dari: -18, ke: 18, mulai: a, selesai: b })
+    Aturan: 20-35 derajat per shot, 2-3,5 detik. Di atas 45 derajat kartu tokoh terlihat datar — pakai ikut: 1 di pose rig() atau potong shot.
+    jarakKe/tinggiKe opsional untuk orbit sambil mendekat/menanjak. lihat: titik tatap (bawaan pusat + 1,1 m). */
+export const cameraOrbit = (s, o = {}) => { const { pusat = [0, 0, 0], jarak = 4.5, jarakKe, tinggi = 1.4, tinggiKe, dari = -18, ke = 18, mulai = 0, selesai = mulai + 2.5, lihat, fov = 42, roll = 0, cara = 'io' } = o;
+  const u = EZ[cara] ? EZ[cara](ramp(s, mulai, selesai)) : ramp(s, mulai, selesai), a = lerp(dari, ke, u) * R, d = lerp(jarak, jarakKe ?? jarak, u), h = lerp(tinggi, tinggiKe ?? tinggi, u);
+  return cam([pusat[0] + sin(a) * d, pusat[1] + h, pusat[2] + cos(a) * d], lihat || [pusat[0], pusat[1] + 1.1, pusat[2]], fov, roll); };
+/** shot variation: resep sudut/ukuran yang bergiliran supaya dua shot berurutan tidak pernah sama.
+    const v = shotVariation(nomorShot, { pusat: [0.6, 0, -6] }); cam: v.cam — atau paksa nama: shotVariation(0, { pusat, nama: 'rendah' })
+    Nama: dekat, sedang, lebar, rendah, tinggi, samping, belakang, atas. Urutan gilirannya sudah diatur berselang-seling dekat-lebar-rendah-tinggi. */
+export const SHOT_VARIATIONS = ['dekat', 'lebar', 'rendah', 'sedang', 'tinggi', 'samping', 'dekat', 'belakang', 'rendah', 'lebar', 'atas', 'sedang'];
+export const shotVariation = (i, o = {}) => { const { pusat = [0, 0, 0], nama = SHOT_VARIATIONS[((i % SHOT_VARIATIONS.length) + SHOT_VARIATIONS.length) % SHOT_VARIATIONS.length], jarak = 1 } = o;
+  const P = (x, y, z) => [pusat[0] + x * jarak, pusat[1] + y, pusat[2] + z * jarak], L = [pusat[0], pusat[1] + 1.1, pusat[2]];
+  const resep = { dekat: cam(P(0.35, 1.45, 2.1), L, 38, -1), sedang: cam(P(0.9, 1.35, 4.2), L, 42, 1), lebar: cam(P(1.6, 2.0, 8.5), L, 44, 0),
+    rendah: cam(P(0.5, 0.45, 3.2), [pusat[0], pusat[1] + 1.5, pusat[2]], 47, 2), tinggi: cam(P(1.2, 3.4, 5.0), L, 43, -1),
+    samping: cam(P(3.6, 1.3, 1.2), L, 42, 1), belakang: cam(P(-0.8, 1.6, -3.4), [pusat[0], pusat[1] + 1.0, pusat[2] + 6], 44, 0),
+    atas: cam(P(0.8, 6.5, 4.5), [pusat[0], pusat[1] + 0.4, pusat[2]], 46, 0) };
+  return { nama, cam: resep[nama] || resep.sedang }; };
+
+/** camera drone (tracking shot): kamera melayang maju sambil bergeser ke samping, seperti drone/gimbal — bukan pan (kamera diam memutar), badannya yang berpindah sehingga latar bergerak berlapis (parallax).
+    Geser menyamping saja namanya truck, maju saja dolly/push-in, gabungannya diagonal tracking. Naik sambil mundur = crane/reveal.
+    cam: cameraDrone(s, { dari: [-1.5, 1.6, 1.5], ke: [1.8, 2.2, -2.5], lihat: [0.6, 1.1, -6], mulai: a, selesai: b })
+    melayang: besar naik-turun halusnya (bawaan 0,03 m), miring: kemiringan badan drone saat bergeser (bawaan 2 derajat, arah mengikuti gesernya).
+    Aturan: 2,5-4 detik, geser 2-4 m, ada benda depan (pohon, tiang, warga) yang dilewati supaya parallax-nya terasa. Minimal satu shot drone per film. */
+export const cameraDrone = (s, o = {}) => { const { dari = [-1.5, 1.6, 1.5], ke = [1.8, 2.2, -2.5], lihat = [0, 1.1, -6], lihatKe, mulai = 0, selesai = mulai + 3, melayang = 0.03, miring = 2, fov = 42 } = o;
+  const u = EZ.io(ramp(s, mulai, selesai)), pos = lerp3(dari, ke, u);
+  pos[1] += melayang * sin(u * PI * 2) * sin(u * PI);
+  return cam(pos, lihatKe ? lerp3(lihat, lihatKe, u) : lihat, fov, q(miring * Math.sign(ke[0] - dari[0] || 1) * sin(u * PI))); };
 
 // ---------- kartu ----------
 /** satu kartu: fn = nama fungsi gambar di toon.js, o = opsinya, p = [x, y, z] telapak, ex = opsi kartu */ export const A = (fn, o, p, ex = {}) => ({ fn, o, p, ex });
@@ -98,7 +173,7 @@ export const film = ({ TOTAL, ST, TR = {}, N, cahaya = SIANG, loop, benih = {}, 
   const dep = (f, p) => { const c = lintas(f), n = dist(c.look, c.pos); return Math.max(0.4, c.pos.reduce((v, x, i) => v + (p[i] - x) * (c.look[i] - x) / n, 0)); };
   const dofAt = (f) => { const g = get(f); return { focus: dep(f, g.foc), aperture: g.ap, maxblur: 0.011 }; };
   const worldAt = (f) => { const g = get(f); return { t: 30 + w(g.S, f) / 30, lk: 0, ...g.world }; };
-  const actorsAt = (f, T) => { const g = get(f), C = g.cam, L = lightFor(0, f), dx = C.look[0] - C.pos[0], dz = C.look[2] - C.pos[2], n = Math.hypot(dx, dz) || 1, si = (cos(L.az * R) * -dz + sin(L.az * R) * dx) / n > 0 ? 1 : -1; return g.act.map((a) => { const px = a.ex.px || tajam(dist(C.pos, [a.p[0], a.p[1] + 1, a.p[2]]), C.fov, a.ex.s || 1); return { sisi: si, ...a.ex, px, key: a.fn + JSON.stringify(a.o) + si + (a.ex.garis ?? '') + (a.ex.isi ?? ''), draw: (q_) => T[a.fn](q_, a.o), x: a.p[0], y: a.p[1], z: a.p[2] }; }); };
+  const actorsAt = (f, T) => { const g = get(f), C = g.cam, L = lightFor(0, f), dx = C.look[0] - C.pos[0], dz = C.look[2] - C.pos[2], n = Math.hypot(dx, dz) || 1, si = (cos(L.az * R) * -dz + sin(L.az * R) * dx) / n > 0 ? 1 : -1; return g.act.map((a0) => { const a = siapRig(a0, C), px = a.ex.px || tajam(dist(C.pos, [a.p[0], a.p[1] + 1, a.p[2]]), C.fov, a.ex.s || 1); return { sisi: si, ...a.ex, px, key: a.fn + JSON.stringify(a.o) + si + (a.ex.garis ?? '') + (a.ex.isi ?? ''), draw: (q_) => T[a.fn](q_, a.o), x: a.p[0], y: a.p[1], z: a.p[2] }; }); };
   if (typeof window !== 'undefined') Object.assign(window, { SHOTS, ADEGAN: LAIN.map((s) => s.id) });
   return { TOTAL, SHOTS, shotAt, camAt, dofAt, lightFor, actorsAt, worldAt };
 };

@@ -37,19 +37,19 @@ Dari `ruangan()`: `meja` (daun meja y 0,745) · `kursiK0..kursiK3` (dudukan y 0,
 Satu nama = satu benda. Butuh dua gerobak? Buat dua grup (`pr('gerobak2')`) atau pakai `ant` untuk kendaraan.
 
 ## Alat membuat benda
-Ambil dari `A`: `const { S, cat, baja, kaca, krom, karet, hitam, add, bx, cy, sp, tor, prof, pl, papan, plat, cv, tanda, G, gab, pr, roda, kartu, pohon, semak, rumput, palem, gunduk, batu, lantai, jendela, tiang, kabel, PI, rnd } = A;`
+Ambil dari `A`: `const { S, cat, baja, kaca, krom, karet, hitam, add, bx, cy, sp, tor, prof, pl, papan, plat, cv, G, gab, pr, roda, kartu, pohon, semak, rumput, palem, gunduk, batu, lantai, jendela, tiang, kabel, PI, rnd } = A;`
 
 | Alat | Guna |
 |---|---|
-| `S(tekstur, warna, kekasaran, { ns, m, em, ei, tr, ds })` | bahan. Tekstur: `aspal tanah paving plester beton genteng seng kayu rumput kulit` atau `''` polos. Warna mengalikan tekstur (putih = asli). `m` logam, `em`/`ei` menyala, `tr` tembus pandang |
+| `S(tekstur, warna, kekasaran, { ns, m, em, ei, tr, ds, gosok, rs })` | bahan. Tekstur: `aspal tanah paving plester beton genteng seng kayu rumput kulit` atau `''` polos. Warna mengalikan tekstur (putih = asli). `m` logam, `em`/`ei` menyala, `tr` tembus pandang, `gosok` 0-1 bekas pakai di benda polos (bawaan 0,5), `rs: 0` tanpa peta kasar |
 | `cat(warna)`, `baja(warna)`, `kaca`, `krom`, `karet`, `hitam` | bahan jadi |
 | `bx(l, t, d, meterPerUbin, sudutBulat)` | kotak; tepinya otomatis sedikit bulat, beri 0,01-0,05 kalau mau lebih empuk |
 | `cy(rAtas, rBawah, t)`, `sp(r)`, `tor(r, tebal)`, `pl(l, t)` | tabung, bola, cincin, bidang |
-| `prof([[z, y], ...], lebar, sudut)` | siluet samping yang ditebalkan: sofa, atap, mobil di kejauhan. Sudutnya ditumpulkan sendiri |
+| `prof([[z, y], ...], lebar, sudut)` | siluet samping yang ditebalkan: sofa, atap, papan. Sudutnya ditumpulkan sendiri. Untuk bodi kendaraan dan mesin tambahkan `, [], 2, empuk` (jari-jari sudut 0,1-0,2) |
 | `lembutkan(geometri)` | menghaluskan hasil `ExtrudeGeometry` buatan sendiri |
 | `halus`, `bubut`, `tabung`, `dahan` | benda lengkung dan makhluk hidup, di `smooth-tools.js` (lihat `hd-3d.md`) |
 | `papan('TEKS\nBARIS 2', px, px, latar, huruf, ukuran, { tepi, strip })` | bahan papan nama |
-| `cv(px, px, (g) => {...})`, `tanda(g, x, y, ukuran, warna, lebarMaks)` | tekstur gambar sendiri |
+| `cv(px, px, (g) => {...})` | tekstur gambar sendiri: poster, kemasan, layar, kalender |
 | `add(bentuk, bahan, x, y, z, grup, [rx, ry, rz])` | taruh |
 | `G(x, y, z, grup)` | grup biasa (selalu tampil) · `pr('nama')` grup properti (tampil lewat world.p) |
 | `gab(grup)` | gabungkan bagian diam supaya cepat. Panggil sebelum menambah bagian yang bergerak atau bertulisan |
@@ -63,7 +63,6 @@ for (const a of [-1, 1]) for (const b of [-1, 1]) add(bx(0.06, 0.7, 0.06, 1), S(
 gab(g);
 const s = add(pl(0.5, 0.2), papan('TUTUP', 512, 200, '#c9342c', '#fff3d6', 120), 0, 0.5, 0.31, g);  // tulisan sesudah gab
 ```
-
 Bagian yang bergerak: simpan grupnya, lalu putar di `tiap((s) => { daun.rotation.y = s.pintuRumah || 0; })`.
 
 Supaya tidak terlihat seperti kotak mainan: sudut dibulatkan, minimal dua bahan, sedikit perbedaan warna antarbagian, dan satu detail yang bercerita (tutup panci, stiker, kabel, noda).
@@ -80,7 +79,7 @@ Contoh yang bisa dibongkar: fungsi `kampung()` dan `ruangan()` di akhir `web/wor
 
 Setelah jadi, render dari tiga sudut dan bandingkan dengan `assets/reference-images/style-1.jpg`: sama kayanya atau belum?
 
-Tekstur baru: tulis di `tools/textures.py` dengan cara yang sama (bisa diulang tanpa sambungan, warna + normal map, 1024 px), lalu tambahkan ke daftar `N` (`namaBahan: 'nama-berkas'`) di `world-tools.js` milik proyek.
+Tekstur baru: tulis di `tools/textures.py` dengan cara yang sama (bisa diulang tanpa sambungan, warna + normal map 1024 px + peta kasar `nama_r.jpg` 512 px, paling licin 0,42; ketiganya wajib ada, kalau tidak filmnya gagal dimuat), lalu tambahkan ke daftar `N` (`namaBahan: 'nama-berkas'`) di `world-tools.js` milik proyek.
 
 ## Aturan napak dan skala
 - Titik terendah benda tepat di permukaan. Cek dari samping, setinggi lantai.

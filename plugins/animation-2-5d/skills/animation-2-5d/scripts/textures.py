@@ -1,6 +1,7 @@
-"""Asal semua tekstur film: dibuat dari rumus, bisa diulang tanpa sambungan, warna (nama.jpg) + normal map (nama_n.jpg), 1024 px.
+"""Asal semua tekstur film: dibuat dari rumus, bisa diulang tanpa sambungan, warna (nama.jpg) + normal map (nama_n.jpg), 1024 px,
++ peta kasar (nama_r.jpg), 512 px: gelap = licin dan mengilap, terang = kusam. Rata-ratanya selalu 0,70 supaya angka kekasaran di S(...) tetap berlaku.
   python3 tools/textures.py FOLDER     (butuh numpy, scipy, opencv)
-Untuk tekstur baru: salin satu blok, ubah, simpan dengan save('nama', warna, tinggi, kuatNormal), taruh hasilnya di web/tex/,
+Untuk tekstur baru: salin satu blok, ubah, simpan dengan save('nama', warna, tinggi, kuatNormal, kasar), taruh hasilnya di web/tex/,
 lalu tambahkan namaBahan: 'nama' ke daftar N di web/world-tools.js milik proyek. Tekstur asli di web/tex jangan ditimpa."""
 import sys, numpy as np, cv2
 from pathlib import Path
@@ -18,38 +19,61 @@ def vor(n,k=2,jit=True):
     d,i=cKDTree(p,boxsize=1).query(G,k=k,workers=-1); return (d.reshape(N,N,k)*N).astype(np.float32),i.reshape(N,N,k)
 def nrm(h,s):
     dx=(np.roll(h,-1,1)-np.roll(h,1,1))*s; dy=(np.roll(h,-1,0)-np.roll(h,1,0))*s; n=np.stack([-dx,dy,np.ones_like(h)],2); n/=np.linalg.norm(n,axis=2,keepdims=True); return n*.5+.5
-def save(nm,c,h,s,q=90):
+ra=np.random.RandomState(23) # acak tersendiri untuk peta kasar, supaya warna dan normal map yang lama tidak bergeser
+def fbr(*a):
+    global rs
+    lama,rs=rs,ra
+    try: return fbm(*a)
+    finally: rs=lama
+def kasar(nm,r,rata=.70,besar=512,kontras=None):  # paling licin 0,42: di bawah itu butiran normal map memantulkan langit bergaris-garis
+    r=np.asarray(r,np.float32); r=(r-r.mean())/(r.std()+1e-6)*(kontras or .13)+rata
+    for _ in range(12): r=np.clip(r,.44,1); r+=rata-r.mean()
+    r=cv2.resize(np.clip(r,.42,1),(besar,besar),interpolation=cv2.INTER_AREA); cv2.imwrite(str(OUT/f'{nm}_r.jpg'),(r*255+.5).astype(np.uint8),[1,88])
+def save(nm,c,h,s,r=None,q=90):
     c=np.repeat(c[...,None],3,2) if c.ndim==2 else c
     cv2.imwrite(str(OUT/f'{nm}.jpg'),(u(c)[...,::-1]*255).astype(np.uint8),[1,q]); cv2.imwrite(str(OUT/f'{nm}_n.jpg'),(nrm(h,s)[...,::-1]*255).astype(np.uint8),[1,q])
+    if r is not None: kasar(nm,*(r if isinstance(r,tuple) else (r,)))
 rgb=lambda *a:np.array(a,np.float32)/255
 mixc=lambda a,b,t:a*(1-t[...,None])+b*t[...,None]
 # aspal
 d,i=vor(9000); r=rs.rand(9000).astype(np.float32); st=u(1-d[...,0]/7.5)**.6; edge=u((d[...,1]-d[...,0])/3.2); tone=.21+.24*r[i[...,0]]**1.6; a=.20+(tone*1.12-.20)*edge*st**.5+.018*fbm(1.2,20)
 a*=1+.09*fbm(2.4,1,14); c=mixc(a[...,None]*rgb(255,250,244),a[...,None]*rgb(255,232,205),u(.35+.35*fbm(2.2,1,10)))
-rd=np.abs(fbm(2.9,2,60)+.35*fbm(2.,8,120)); ck=u(1-rd/.022)*u(fbm(3,1,5)*1.3); c=c*(1-.62*ck[...,None]); ol=u(fbm(3,1,6)-1.25); c=c*(1-.35*ol[...,None]); save('asphalt',c,edge*st*(.4+.6*r[i[...,0]])*2.2-ck*3,.8)
+rd=np.abs(fbm(2.9,2,60)+.35*fbm(2.,8,120)); ck=u(1-rd/.022)*u(fbm(3,1,5)*1.3); c=c*(1-.62*ck[...,None]); ol=u(fbm(3,1,6)-1.25); c=c*(1-.35*ol[...,None]); save('asphalt',c,edge*st*(.4+.6*r[i[...,0]])*2.2-ck*3,.8,-1.1*edge*st*(.5+.5*r[i[...,0]])-.6*u(ol*1.6)+.9*ck+.28*fbr(2.4,1,10))
 # tanah berkerikil
 d,i=vor(14000); r=rs.rand(14000).astype(np.float32); g=u(1-d[...,0]/6.5); d2,i2=vor(520); r2=rs.rand(520,3).astype(np.float32); rad=5+15*r2[:,0]**2.6; q=d2[...,0]/rad[i2[...,0]]; pb=(q<1)&(r2[i2[...,0],1]>.55); dm=np.sqrt(u(1-q*q))*pb
 cl=fbm(2.3,2,40); b=mixc(np.ones((N,N,1),np.float32)*rgb(84,58,42),rgb(128,92,66),u(.45+.28*cl)); b=b*(.66+.5*g[...,None]*(.45+.8*r[i[...,0]][...,None]))*(1+.10*fbm(1.4,10)[...,None])
 pc=np.stack([rgb(150,116,88),rgb(136,86,62),rgb(140,128,116),rgb(168,138,108)])[(r2[:,2]*3.99).astype(int)][i2[...,0]]*(.72+.42*r2[i2[...,0],0][...,None]); sh=u(1-q)*pb; c=np.where(pb[...,None],pc*(.55+.55*dm[...,None])*(1+.07*fbm(1,30)[...,None]),b); hal=((q>=1)&(q<1.35)&(r2[i2[...,0],1]>.55)); c=np.where(hal[...,None],c*.62,c)
-save('soil',c,dm*5.5+g*1.5*(~pb)+cl*1.6,.75)
+save('soil',c,dm*5.5+g*1.5*(~pb)+cl*1.6,.75,(-1.3*dm+.25*g+.30*fbr(2.3,1,12),.70,512,.11))
 # paving conblock susun bata
 bw,bh=128,64; ro=(Y//bh).astype(int); xo=(X+(ro%2)*bw/2)%N; co=(xo//bw).astype(int); ux=xo%bw; uy=Y%bh; e=np.minimum(np.minimum(ux,bw-1-ux),np.minimum(uy,bh-1-uy)); id_=(ro*37+co*101)%997; rv=rs.rand(997).astype(np.float32)[id_]; rv2=rs.rand(997).astype(np.float32)[(id_*7)%997]
 f=u(e/6); base=mixc(np.ones((N,N,1),np.float32)*rgb(168,150,138),rgb(196,140,116),rv2**1.5*.9)*(.78+.34*rv[...,None])*(1+.07*fbm(1.1,30)[...,None])*(1+.07*fbm(2.4,1,10)[...,None]); mos=u(.6+.6*fbm(2.4,2,20)); gap=mixc(np.ones((N,N,1),np.float32)*rgb(70,60,52),rgb(92,94,66),mos)
-c=gap*(1-u((e-2)/3)[...,None])+base*u((e-2)/3)[...,None]*(.75+.25*f[...,None]); save('paving',c,u((e-1.5)/7)**.6*5+.25*fbm(1.2,30)+rv*1.2,.7)
+c=gap*(1-u((e-2)/3)[...,None])+base*u((e-2)/3)[...,None]*(.75+.25*f[...,None]); save('paving',c,u((e-1.5)/7)**.6*5+.25*fbm(1.2,30)+rv*1.2,.7,(-1.0*u((e-3)/16)*(.45+.75*rv)+.9*(1-u((e-2)/3))+.32*fbr(2.4,1,12),.70,512,.075))
 # plester kusam (netral, dikali warna cat)
-v=.93+.035*fbm(2.2,1,40)+.02*fbm(.8,40); dr=u(fbm(2.4,2,200,1,9)*.5-.05)*u(.55+.5*fbm(2.6,1,6)); v=v*(1-.30*dr); c=v[...,None]*rgb(255,252,246); c=mixc(c,rgb(150,128,100),u(dr*.35)); fk=u(1-np.abs(fbm(2.8,2,70))/.012)*u(fbm(3,1,4)-.5); c*=1-.4*fk[...,None]; save('plaster',c,.5*fbm(1.4,12)+.9*fbm(2.4,2,30)-fk*2,.55)
+v=.93+.035*fbm(2.2,1,40)+.02*fbm(.8,40); dr=u(fbm(2.4,2,200,1,9)*.5-.05)*u(.55+.5*fbm(2.6,1,6)); v=v*(1-.30*dr); c=v[...,None]*rgb(255,252,246); c=mixc(c,rgb(150,128,100),u(dr*.35)); fk=u(1-np.abs(fbm(2.8,2,70))/.012)*u(fbm(3,1,4)-.5); c*=1-.4*fk[...,None]; save('plaster',c,.5*fbm(1.4,12)+.9*fbm(2.4,2,30)-fk*2,.55,(-.9*dr+.5*fk+.55*fbr(2.4,1,16)+.16*fbr(1,40),.70,512,.10))
 # beton
-v=.60+.045*fbm(2.1,1,60)+.03*fbm(.7,60); d,_=vor(900,1); po=u(1-d[...,0]/3.2); v*=1-.5*po; c=v[...,None]*rgb(255,250,240); save('concrete',c,.6*fbm(1.5,14)-po*3,.55)
+v=.60+.045*fbm(2.1,1,60)+.03*fbm(.7,60); d,_=vor(900,1); po=u(1-d[...,0]/3.2); v*=1-.5*po; c=v[...,None]*rgb(255,250,240); save('concrete',c,.6*fbm(1.5,14)-po*3,.55,.9*po+.75*fbr(2.6,1,14)+.35*np.abs(fbr(2.2,3,60,1,.35))+.12*fbr(.8,60))
 # genteng
-tw,th=64,96; r0=(Y//th).astype(int); xs=(X+(r0%2)*0)%N; tx=(xs//tw).astype(int); uxx=(xs%tw)/tw; uyy=(Y%th)/th; wv=np.sin(uxx*2*np.pi-.6); lay=uyy; rv=rs.rand(997).astype(np.float32)[(r0*53+tx*17)%997]; c=mixc(np.ones((N,N,1),np.float32)*rgb(178,84,52),rgb(214,120,74),rv)*(1+.08*fbm(1.2,20)[...,None])*(.82+.2*wv[...,None]); c=mixc(c,rgb(70,58,48),u(.32*u(fbm(2.4,2,24)-.2)+u((.10-lay)/.10)*.75)); save('roof-tiles',c,wv*5+lay*9,.5)
+tw,th=64,96; r0=(Y//th).astype(int); xs=(X+(r0%2)*0)%N; tx=(xs//tw).astype(int); uxx=(xs%tw)/tw; uyy=(Y%th)/th; wv=np.sin(uxx*2*np.pi-.6); lay=uyy; rv=rs.rand(997).astype(np.float32)[(r0*53+tx*17)%997]; c=mixc(np.ones((N,N,1),np.float32)*rgb(178,84,52),rgb(214,120,74),rv)*(1+.08*fbm(1.2,20)[...,None])*(.82+.2*wv[...,None]); c=mixc(c,rgb(70,58,48),u(.32*u(fbm(2.4,2,24)-.2)+u((.10-lay)/.10)*.75)); save('roof-tiles',c,wv*5+lay*9,.5,-.8*rv+.9*u((.10-lay)/.10)-.35*wv+.35*fbr(2.4,2,24))
 # seng gelombang (netral)
-wv=np.sin(X/N*2*np.pi*16); v=.86+.07*wv+.03*fbm(1.6,6); kr=u(fbm(2.2,2,90,1,2.6)*.6-.62); c=mixc(v[...,None]*rgb(255,255,255),rgb(136,74,40)*(1+.2*fbm(1,20)[...,None]),kr); sb=(np.abs((Y%512)-6)<4); c=np.where(sb[...,None],c*.55,c); save('corrugated-metal',c,wv*5+kr*.6*fbm(1,20),.6)
+wv=np.sin(X/N*2*np.pi*16); v=.86+.07*wv+.03*fbm(1.6,6); kr=u(fbm(2.2,2,90,1,2.6)*.6-.62); c=mixc(v[...,None]*rgb(255,255,255),rgb(136,74,40)*(1+.2*fbm(1,20)[...,None]),kr); sb=(np.abs((Y%512)-6)<4); c=np.where(sb[...,None],c*.55,c); save('corrugated-metal',c,wv*5+kr*.6*fbm(1,20),.6,(2.6*kr+.45*fbr(2.2,1,30,1,2.2)+.3*sb,.70,512,.17))
 # kayu papan
-pw=128; k=(X//pw).astype(int); ue=np.minimum(X%pw,pw-1-X%pw); rv=rs.rand(8).astype(np.float32)[k]; gr=fbm(1.8,3,400,.6,16); rg=np.sin((X+gr*9)*.32+rv*40); c=mixc(np.ones((N,N,1),np.float32)*rgb(146,96,58),rgb(188,136,88),u(.5+.25*rg+.12*gr))*(.8+.35*rv[...,None]); c*=(.35+.65*u(ue/4))[...,None]; save('wood',c,u(ue/5)*4+gr*.7+rg*.3,.6)
+pw=128; k=(X//pw).astype(int); ue=np.minimum(X%pw,pw-1-X%pw); rv=rs.rand(8).astype(np.float32)[k]; gr=fbm(1.8,3,400,.6,16); rg=np.sin((X+gr*9)*.32+rv*40); c=mixc(np.ones((N,N,1),np.float32)*rgb(146,96,58),rgb(188,136,88),u(.5+.25*rg+.12*gr))*(.8+.35*rv[...,None]); c*=(.35+.65*u(ue/4))[...,None]; save('wood',c,u(ue/5)*4+gr*.7+rg*.3,.6,(-.55*u(ue/6)-.5*rv+.28*rg+.22*gr+.55*fbr(2.4,1,9),.70,512,.14))
 # rumput pendek
-g=fbm(1.0,30,400,1.6,.7); c=mixc(np.ones((N,N,1),np.float32)*rgb(66,88,42),rgb(120,142,72),u(.5+.24*g+.16*fbm(2.3,2,20))); c=mixc(c,rgb(120,92,58),u(fbm(2.5,1,12)-1.0)); save('grass',c,g*2,.6)
+g=fbm(1.0,30,400,1.6,.7); c=mixc(np.ones((N,N,1),np.float32)*rgb(66,88,42),rgb(120,142,72),u(.5+.24*g+.16*fbm(2.3,2,20))); c=mixc(c,rgb(120,92,58),u(fbm(2.5,1,12)-1.0)); save('grass',c,g*2,.6,(-.6*g+.4*fbr(2.3,2,20),.70,512,.07))
 # kulit batang
-g=fbm(1.9,3,300,.45,3.2); rg=u(1-np.abs(g)/.5); c=mixc(np.ones((N,N,1),np.float32)*rgb(96,74,56),rgb(152,126,100),u(.45+.3*g)); c*=(1-.45*rg)[...,None]; save('bark',c,-rg*5,.6)
+g=fbm(1.9,3,300,.45,3.2); rg=u(1-np.abs(g)/.5); c=mixc(np.ones((N,N,1),np.float32)*rgb(96,74,56),rgb(152,126,100),u(.45+.3*g)); c*=(1-.45*rg)[...,None]; save('bark',c,-rg*5,.6,(.8*rg+.3*fbr(2.2,2,40),.70,512,.09))
 # awan: keabuan dipakai shader langit
 a=fbm(2.7,1,200); b=fbm(2.2,3,400); cv2.imwrite(str(OUT/'clouds.jpg'),(u(.5+.2*a+.04*b)*255).astype(np.uint8),[1,92])
+# bekas pakai untuk benda polos (cat, plastik, logam). R = usapan dan debu, G = sidik jari dan baret halus. Dipasang mesin sendiri ke semua bahan tanpa tekstur
+def garis(n,l0,l1,tebal):
+    m=np.zeros((N*2,N*2),np.float32)
+    for _ in range(n):
+        x,y=ra.rand(2)*N*2; a=ra.rand()*6.283; l=l0+(l1-l0)*ra.rand()**2; b=(ra.rand()-.5)*.5; P=np.array([[x+np.cos(a+b*k)*l*k,y+np.sin(a+b*k)*l*k] for k in np.linspace(0,1,14)])
+        for ox in(-2*N,0,2*N):
+            for oy in(-2*N,0,2*N): cv2.polylines(m,[np.int32((P+[ox,oy])*8)],False,float(.35+.65*ra.rand()),tebal,cv2.LINE_AA,3)
+    return cv2.resize(m,(N,N),interpolation=cv2.INTER_AREA)
+usap=u(.5+.17*fbr(2.5,1,10)+.10*fbr(2.0,4,70,.35,1.6)); jari=np.zeros((N,N),np.float32)
+for _ in range(26):
+    x,y=ra.rand(2)*N; a=ra.rand()*3.14; dx=(X-x+N/2)%N-N/2; dy=(Y-y+N/2)%N-N/2; U=dx*np.cos(a)+dy*np.sin(a); V=-dx*np.sin(a)+dy*np.cos(a); q=np.hypot(U/30,V/21); rs_=np.hypot(U,V*1.35+7); jari=np.maximum(jari,u(1.25-q)**.5*(q<1.25)*(.55+.45*np.sin(rs_*1.25))*(.45+.55*ra.rand()))
+bek=np.stack([usap,u(.62*jari+.85*garis(150,30,420,1)),np.zeros((N,N),np.float32)],2); cv2.imwrite(str(OUT/'wear.jpg'),(bek[...,::-1]*255).astype(np.uint8),[1,88])
 print('selesai:',OUT)

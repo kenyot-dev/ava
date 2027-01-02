@@ -8,7 +8,7 @@ Isi: [Standar](#standar) · [Pilih alat](#pilih-alat) · [Benda organik](#benda-
 1. **Siluet halus.** Tepi lengkung tidak boleh terlihat bersegi saat dilihat dari kamera film.
 2. **Satu permukaan.** Badan, leher, kepala, dan kaki menyambung. Tidak ada bola yang menembus bola lain dengan garis potong yang kelihatan.
 3. **Bentuk asli.** Cari dulu ciri bendanya: proporsi, bagian yang menonjol, cara ia menempel. Nangka tumbuh dari batang, telinga kucing punya rongga, mobil punya garis pintu dan karet kaca.
-4. **Bahan yang sesuai.** Bulu untuk hewan berbulu, pernis untuk cat mobil, warna yang tidak rata (`derau`), dan minimal satu detail kecil yang bercerita.
+4. **Bahan yang sesuai.** Bulu untuk hewan berbulu, pernis untuk cat mobil, warna yang tidak rata (`derau`), dan minimal satu detail kecil yang bercerita. Kilapnya juga tidak rata: peta kasar dan bekas pakai menyala sendiri lewat `S(...)`, jadi jangan membuat `MeshStandardMaterial` sendiri untuk benda biasa. Close-up benda mengilap memakai `light.potret` (`style.md`).
 5. **Tepi tumpul.** Benda buatan pabrik pun tepinya sedikit membulat supaya menangkap cahaya. `bx` dan `prof` sudah melakukannya sendiri.
 
 ## Pilih alat
@@ -18,7 +18,8 @@ Isi: [Standar](#standar) · [Pilih alat](#pilih-alat) · [Benda organik](#benda-
 | Botol, galon, gelas, piring, pot, topi, velg, lampu | `bubut()` |
 | Selang, ekor, tangkai, kabel tebal, gagang | `tabung()` |
 | Batang dan dahan pohon yang dekat | `dahan()`, daunnya `helai()` + `daunB()` |
-| Mobil yang terlihat jelas | `mobilHD()` di `car.js` |
+| Mobil | `mobilA..mobilH` dari `kendaraan(A)`, atau `mobilHD()` di `car.js` untuk warna dan plat sendiri |
+| Kendaraan lain, mesin | `prof(titik, lebar, bevel, [], 2, empuk)` dengan `empuk` 0,1-0,2, atau `halus()` |
 | Meja, lemari, bangunan, papan | `bx`, `prof` dari `world-tools.js` |
 | Baut, tiang, pipa, roda | `cy`, `tor`, `sp`. Jumlah sisinya sudah otomatis cukup; jangan memberi angka kecil |
 
@@ -54,7 +55,7 @@ function bebek(A) {
 Impor di `web/world.js`, panggil di `bangun()`, tampilkan lewat `world.p`:
 - `import { hewan, kucing } from './animals.js'`: `hewan(A)` membuat `kucingA`, `kucingB`, `merpati`, `bolaP`.
 - `import { kambing } from './goat.js'`: `kambing(A)`.
-- `import { mobilHD } from './car.js'`: `mobilHD(A, 'mobilP', { bentuk: 'hatch', warna: '#d8231c', plat: 'B 46 YO' })`.
+- `import { mobilHD } from './car.js'`: `mobilHD(A, 'mobilP', { bentuk: 'hatch', warna: '#d8231c', plat: 'B 46 YO' })`. Tambahkan `buka: 0` kalau pintu sopirnya perlu dibuka lewat `world.pintu`.
 
 Pakai hanya yang tampil di film; hewan berbulu membuat render lebih lama.
 
@@ -66,8 +67,10 @@ Ia mengukur semua benda dari kamera film ini di awal, tengah, dan akhir tiap sho
 
 Kalau ada laporan: benda organik diganti `halus()`, benda bulat dinaikkan sisinya, hasil ekstrusi dibungkus `A.lembutkan(geometri)`. Jangan memakai `--tetap` tanpa izin pengguna, dan jangan menaikkan batas pikselnya.
 
+`--periksa-3d` dan `qc.py` juga mencari **BENDA KOTAK**: properti buatanmu yang tingginya 15% layar atau lebih dan 80% permukaannya bidang datar. Hewan, kendaraan, makanan, dan mainan harus dibuat ulang. Kalau benda aslinya memang kotak, tulis alasannya di `qc.json`: `{ "kotak": { "lemari": "lemari kayu memang kotak" } }`.
+
 ## Yang tidak bisa dilihat pemeriksa
-Pemeriksa hanya mengukur lengkung. Benda yang memang disusun dari kotak halus tetap lolos walaupun bentuknya seperti mainan. Karena itu, untuk tiap benda penting:
+Pemeriksa hanya mengukur lengkung dan bidang datar. Ia tidak tahu apakah bentuknya mirip benda asli, dan benda yang dibangun langsung di lokasi (tanpa `pr`) tidak diperiksa kotak atau tidaknya. Karena itu, untuk tiap benda penting:
 1. Render dari dekat, ukuran penuh, dari dua sudut.
 2. Bandingkan dengan benda aslinya: apakah orang langsung tahu itu apa, tanpa diberi tahu?
 3. Kalau jawabannya "mirip mainan" atau "kaku", buat ulang dengan `halus()` sebelum pengguna melihatnya.

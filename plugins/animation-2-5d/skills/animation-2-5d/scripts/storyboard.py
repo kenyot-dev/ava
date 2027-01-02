@@ -11,6 +11,8 @@ Hasil: output/storyboard/<nama>-cast.jpg, <nama>-storyboard-1.jpg dst, dan <nama
 import html, json, re, subprocess, sys
 from pathlib import Path
 from PIL import Image
+sys.path.insert(0,'tools'); from flow import belum, sidik; from qc import sidik as kode
+if m:=belum('naskah'): sys.exit('✗ '+m[0])
 A=sys.argv[1:]; r=subprocess.run(['node','tools/build.mjs']); r.returncode and sys.exit(1)
 F=json.load(open('film.json',encoding='utf-8')); J=json.load(open('board.json',encoding='utf-8')); S={s['id']:s for s in F['shot']}; P=J['panel']; C=J.get('pemeran',[]); D=Path('check/board').resolve(); D.mkdir(parents=True,exist_ok=True); O=Path('output/storyboard'); O.mkdir(parents=True,exist_ok=True)
 for p in P:
@@ -41,3 +43,4 @@ for nm,isi in L:
     t=re.search(r'data-t="(\d+)"',subprocess.run(B+['--window-size=1620,3000','--dump-dom',h.as_uri()],capture_output=True,text=True).stdout); png=D/f'{nm}.png'
     subprocess.run(B+[f'--window-size=1620,{t[1] if t else 3000}',f'--screenshot={png}',h.as_uri()],capture_output=True); o=O/f'{F["nama"]}-{nm}.jpg'; g=Image.open(png).convert('RGB'); g.save(o,quality=90); im.append(g); print(o,g.size)
 im[0].save(O/f'{F["nama"]}-storyboard.pdf',save_all=True,append_images=im[1:],resolution=150); print(O/f'{F["nama"]}-storyboard.pdf')
+K=D/'sidik.json'; K.write_text(json.dumps({'kode':kode() if '--susun' not in A else (json.loads(K.read_text()) if K.exists() else {}).get('kode'),'papan':sidik('board.json')}))    # dibaca flow.py: lembar ini dibuat dari kode yang mana

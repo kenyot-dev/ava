@@ -1,6 +1,6 @@
 # Kamera dan gerak: resep yang sudah terbukti
 
-Isi: [Tempo](#tempo) · [Alat waktu](#alat-waktu) · [Resep kamera](#resep-kamera) · [Resep tokoh](#resep-tokoh) · [Kerumunan](#kerumunan) · [Kendaraan](#kendaraan) · [Waktu berlalu](#waktu-berlalu) · [Pola tiga puluh shot](#pola-shot-yang-bisa-ditiru)
+Isi: [Tempo](#tempo) · [Alat waktu](#alat-waktu) · [Enam alat gerak wajib](#enam-alat-gerak-wajib) · [Resep kamera](#resep-kamera) · [Resep tokoh](#resep-tokoh) · [Kerumunan](#kerumunan) · [Kendaraan](#kendaraan) · [Waktu berlalu](#waktu-berlalu) · [Pola tiga puluh shot](#pola-shot-yang-bisa-ditiru)
 
 Semua contoh memakai `s` = detik film. Lihat bentuk utuhnya di `web/story.js` templat (berkomentar) dan `assets/examples/excavation/story.js` (35 shot). Potongan di film contoh itu lebih rapat daripada aturan tempo di bawah: tiru cara menulis kodenya, bukan jumlah shotnya.
 
@@ -26,8 +26,47 @@ Semua contoh memakai `s` = detik film. Lihat bentuk utuhnya di `web/story.js` te
 | `dip(s, t)` | jongkok sebentar lalu kembali (kaget, mendarat) |
 | `ring(s, t, kali per detik, reda)` | sisa ayunan (kepala, es teh, pintu) |
 | `kick(s, t, besar)` | getar (kamera, benda dipukul) |
+| `idleMotion(s, seed, besar)` | tokoh diam tetap hidup: napas, tumpuan, menoleh |
+| `cameraOrbit(s, {...})` | kamera memutar mengelilingi pusat, selalu menatap |
+| `reactionBeat(s, t, {...})` | reaksi tiga tahap: membeku, menyentak, reda |
+| `shotVariation(i, { pusat })` | resep sudut/ukuran bergiliran, anti shot kembar |
+| `cameraShake(s, t, besar)` | getaran hentakan berlapis untuk `shake:` |
+| `cameraDrone(s, {...})` | kamera melayang maju + menyamping (tracking shot) |
 
 Cara: `io` halus dua ujung, `halus`, `lin`, `out` mengerem, `in`, `snap` (menyentak dan kelewatan sedikit).
+
+## Enam alat gerak wajib
+Enam ini yang membedakan film hidup dari slideshow. Semuanya fungsi murni dari `s` di `director.js`, diimpor di `story.js` seperti alat lain.
+
+**1. Idle motion** — tidak ada tokoh yang diam membeku. Setiap orang yang berdiri menunggu memakai `...idleMotion(s, seed)` (seed beda per orang). Tokoh latar dan kerumunan juga, besar 0,7. Diam total (`besar: 0` / `na: 1`) hanya untuk lelucon membeku, dan itu pun maksimal satu shot.
+```js
+m({ ...W1, expr: 'santai', ...idleMotion(s, 3) }, [2.5, 0.12, -13.4])
+```
+
+**2. Camera orbit** — minimal dua shot per film kamera memutar mengelilingi tokoh/benda penting (pengungkapan, momen sombong, kerumunan, benda yang ditakuti). 20-35 derajat dalam 2-3,5 detik, boleh sambil mendekat (`jarakKe`) atau menanjak (`tinggiKe`). Di atas 45 derajat kartu tokoh terlihat datar: beri `ikut: 1` di pose `rig()` atau potong shot.
+```js
+cam: cameraOrbit(s, { pusat: [0.6, 0, -6], jarak: 4.5, jarakKe: 3.4, tinggi: 1.2, dari: -20, ke: 16, mulai: a, selesai: b })
+```
+
+**3. Reaction beat** — setiap punchline dan kabar mengejutkan dijawab badan, bukan cuma ganti ekspresi. `reactionBeat` memberi tiga tahapnya: membeku 0,18 detik, menyentak, reda berayun. Tokoh utama minimal tiga reaction beat per film; orang di sekitarnya menyusul 0,1-0,2 detik kemudian dengan `besar` lebih kecil. Sesudahnya tahan 0,7-1 detik tanpa potongan.
+```js
+m({ ...KAMU, ...reactionBeat(s, t, { sebelum: 'santai', sesudah: 'kaget', arah: -1 }) }, p)
+```
+
+**4. Shot variation** — dua shot berurutan tidak pernah sama ukuran DAN sudutnya. Gilirannya: dekat, lebar, rendah, sedang, tinggi, samping, belakang, atas. Pakai `shotVariation(nomor, { pusat })` sebagai titik awal lalu geser seperlunya, atau tulis sendiri mengikuti giliran itu. Di storyboard, kolom kamera tiap panel menyebut nama variasinya; panel bersebelahan yang namanya sama harus diubah salah satu.
+```js
+const v = shotVariation(4, { pusat: [0.6, 0, -6] });  // v.nama = 'tinggi', v.cam siap pakai / digeser
+```
+
+**5. Camera shake** — hanya di hentakan nyata: benda jatuh, pintu dibanting, crash zoom, tanah bergetar, ledakan. Jatuh tepat di frame kontak bunyinya. Besar 0,006 kecil, 0,012 sedang, 0,02 besar; jangan di atas 0,025. Shake di semua shot = tidak ada yang terasa menghentak.
+```js
+shake: cameraShake(s, t, 0.012)   // dua hentakan: tambahkan cameraShake kedua di t2
+```
+
+**6. Camera drone (tracking shot)** — kamera melayang berpindah tempat: maju sambil bergeser ke samping, seperti drone. Istilahnya: geser menyamping saja = *truck*, maju saja = *dolly/push-in*, gabungannya *diagonal tracking*, naik sambil mundur = *crane/reveal*. Beda dengan pan: pan kamera diam dan memutar, drone badannya berpindah sehingga latar bergerak berlapis (parallax) — itu yang terasa mahal. Minimal satu shot drone per film, 2,5-4 detik, geser 2-4 m, dan wajib ada benda depan (pohon, tiang, warga, gerobak) yang dilewati kamera. Cocok untuk pembuka, mengikuti tokoh berjalan, dan mengungkap lokasi.
+```js
+cam: cameraDrone(s, { dari: [-1.5, 1.6, 1.5], ke: [1.8, 2.2, -2.5], lihat: [0.6, 1.1, -6], mulai: a, selesai: b })
+```
 
 ## Resep kamera
 ```js
@@ -41,10 +80,16 @@ cam: K(s, [[a, cam(jauh, muka, 40, -2)], [t - 0.06, cam(sedikitMaju, muka, 40, -
 // 7. Mata tokoh (POV): kamera setinggi 1,3 m, menunduk pelan ke benda yang dilihat
 // 8. Dari dalam lubang / dari bawah meja: kamera y -0,3..0,4, fov 53-58, miring 3-7 derajat
 // 9. Terkunci diam seperti CCTV: hand: 0, satu cam, biarkan isi gambarnya yang berubah
-// 10. Memutar pelan mengelilingi kerumunan: posisi dari sudut, 20-30 derajat dalam 2,5 detik
+// 10. Memutar pelan mengelilingi kerumunan: cameraOrbit(s, { pusat, dari: -15, ke: 15, mulai: a, selesai: b })
 // 11. Shot istimewa: kamera setinggi lutut (y 0,5-0,8) merayap maju di atas genangan, tokoh dan langit terpantul, light: SORE_BASAH
 ```
 Miring 1-3 derajat membuat gambar hidup; 5-9 hanya untuk panik atau rem mendadak. Arah sentakan berurutan jangan selalu sama.
+
+Aturan yang selalu berlaku:
+- Kamera tidak pernah masuk ke dalam benda, juga di tengah gerakannya. `collide.mjs` memeriksanya di semua frame.
+- Kamera bergeser ke samping: badan tokoh diam, mata dan mukanya yang mengikuti (`ikut: 1` di `rig()`).
+- Kamera tidak diputar 180 derajat untuk menunjukkan pantulan. Lantainya yang memantulkan.
+- Gambar dekat benda (roda, tombol, liontin) bendanya diperiksa ulang pada jarak itu; yang halus dari jauh bisa kasar dari dekat.
 
 ## Resep tokoh
 ```js
